@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Management System</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background -->
+    <div class="bg-animation">
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="title">🔬 LAB MANAGEMENT SYSTEM</h1>
+            <button class="admin-login-btn" onclick="showAdminLogin()">👑 ADMIN LOGIN</button>
+        </div>
+
+        <!-- Admin Login Modal -->
+        <div id="adminModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('adminModal')">&times;</span>
+                <h2>Admin Login</h2>
+                <input type="password" id="adminPass" placeholder="Enter Password">
+                <button onclick="adminLogin()">Login</button>
+            </div>
+        </div>
+
+        <!-- Models Section (Home Page) -->
+        <div id="homeScreen">
+            <h2 class="section-title">📊 DASHBOARD</h2>
+            <div class="models-grid">
+                <div class="model-card" onclick="showSection('admin')">
+                    <div class="model-icon">👑</div>
+                    <h3>ADMIN PANEL</h3>
+                    <p>Manage Students & Settings</p>
+                </div>
+                <div class="model-card" onclick="showSection('students')">
+                    <div class="model-icon">👥</div>
+                    <h3>STUDENTS</h3>
+                    <p>View All Students</p>
+                </div>
+                <div class="model-card" onclick="showSection('logs')">
+                    <div class="model-icon">📋</div>
+                    <h3>LOGS</h3>
+                    <p>Entry/Exit Records</p>
+                </div>
+                <div class="model-card" onclick="showSection('reports')">
+                    <div class="model-icon">📊</div>
+                    <h3>REPORTS</h3>
+                    <p>Download Excel Reports</p>
+                </div>
+                <div class="model-card" onclick="showSection('scanner')">
+                    <div class="model-icon">📸</div>
+                    <h3>QR SCANNER</h3>
+                    <p>Scan Entry/Exit</p>
+                </div>
+                <div class="model-card" onclick="showSection('generator')">
+                    <div class="model-icon">📱</div>
+                    <h3>QR GENERATOR</h3>
+                    <p>Generate Student QR</p>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="stats-container">
+                <div class="stat-card">
+                    <h3>Total Students</h3>
+                    <div id="totalStudents" class="stat-value">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Inside Lab</h3>
+                    <div id="insideCount" class="stat-value">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Today's Entries</h3>
+                    <div id="todayEntries" class="stat-value">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Panel Section -->
+        <div id="adminSection" class="section" style="display: none;">
+            <button class="back-btn" onclick="showHome()">← Back to Home</button>
+            <h2>👑 ADMIN PANEL</h2>
+            
+            <!-- Add Student Form -->
+            <div class="card">
+                <h3>➕ Add New Student</h3>
+                <div class="form-group">
+                    <input type="text" id="newId" placeholder="Reg No (4 digits)" maxlength="4">
+                    <input type="text" id="newName" placeholder="Student Name">
+                    <select id="newAccess">
+                        <option value="Full">Full Access</option>
+                        <option value="Restricted">Restricted Access</option>
+                    </select>
+                    <button onclick="addStudent()">Add Student</button>
+                </div>
+            </div>
+
+            <!-- Students Table -->
+            <div class="card">
+                <h3>📋 Student Database</h3>
+                <div class="table-container">
+                    <table id="studentTable">
+                        <thead>
+                            <tr>
+                                <th>Reg No</th>
+                                <th>Name</th>
+                                <th>Access</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Students Section -->
+        <div id="studentsSection" class="section" style="display: none;">
+            <button class="back-btn" onclick="showHome()">← Back to Home</button>
+            <h2>👥 ALL STUDENTS</h2>
+            
+            <div class="card">
+                <div class="table-container">
+                    <table id="allStudentsTable">
+                        <thead>
+                            <tr>
+                                <th>Reg No</th>
+                                <th>Name</th>
+                                <th>Access Level</th>
+                                <th>Status</th>
+                                <th>Joined Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allStudentsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Section -->
+        <div id="logsSection" class="section" style="display: none;">
+            <button class="back-btn" onclick="showHome()">← Back to Home</button>
+            <h2>📋 ENTRY/EXIT LOGS</h2>
+            
+            <div class="card">
+                <div class="filter-group">
+                    <input type="date" id="startDate">
+                    <input type="date" id="endDate">
+                    <select id="filterStudent">
+                        <option value="">All Students</option>
+                    </select>
+                    <button onclick="filterLogs()">Filter</button>
+                    <button onclick="downloadExcel()" class="excel-btn">📥 Download Excel</button>
+                </div>
+                
+                <div class="table-container">
+                    <table id="logsTable">
+                        <thead>
+                            <tr>
+                                <th>Reg No</th>
+                                <th>Name</th>
+                                <th>Action</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Section -->
+        <div id="reportsSection" class="section" style="display: none;">
+            <button class="back-btn" onclick="showHome()">← Back to Home</button>
+            <h2>📊 REPORTS</h2>
+            
+            <div class="reports-grid">
+                <div class="report-card" onclick="downloadDailyReport()">
+                    <h3>📅 Daily Report</h3>
+                    <p>Today's entry/exit records</p>
+                </div>
+                <div class="report-card" onclick="downloadWeeklyReport()">
+                    <h3>📆 Weekly Report</h3>
+                    <p>Last 7 days records</p>
+                </div>
+                <div class="report-card" onclick="downloadMonthlyReport()">
+                    <h3>📊 Monthly Report</h3>
+                    <p>Current month records</p>
+                </div>
+                <div class="report-card" onclick="downloadAllLogs()">
+                    <h3>📋 All Logs</h3>
+                    <p>Complete database export</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scanner Section -->
+        <div id="scannerSection" class="section" style="display: none;">
+            <button class="back-btn" onclick="showHome()">← Back to Home</button>
+            <h2>📸 QR SCANNER</h2>
+            
+            <div class="card">
+                <div class="scanner-controls">
+                    <input type="text" id="scanInput" placeholder="Enter ID manually">
+                    <button onclick="manualLog()">Submit</button>
+                    <button onclick="toggleScanner()" id="scanBtn">Start Camera Scanner</button>
+                </div>
+                <div id="qr-reader" class="scanner"></div>
+                <div id="status" class="status"></div>
+            </div>
+        </div>
+
+        <!-- QR Generator Section -->
+        <div id="generatorSection" class="section" style="display: none;">
+            <button class="back-btn" onclick="showHome()">← Back to Home</button>
+            <h2>📱 QR GENERATOR</h2>
+            
+            <div class="card">
+                <div class="qr-controls">
+                    <select id="qrUserSelect">
+                        <option value="">Select Student</option>
+                    </select>
+                    <input type="text" id="qrManualId" placeholder="Or Enter ID">
+                    <button onclick="generateQR()">Generate QR</button>
+                    <button onclick="downloadQR()" id="downloadQRBtn" disabled>Download QR</button>
+                </div>
+                <div id="qrCode" class="qr-display"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
